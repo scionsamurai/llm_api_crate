@@ -17,7 +17,7 @@ use crate::structs::llama_server::{LlamaCompletionRequest, LlamaCompletionRespon
 use crate::config::LlmConfig;
 
 const DEFAULT_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
-const DEFAULT_REQUEST_TIMEOUT: Duration = Duration::from_secs(300);
+const DEFAULT_REQUEST_TIMEOUT: Duration = Duration::from_secs(900);
 const DEFAULT_MAX_ATTEMPTS: usize = 3;
 const DEFAULT_RETRY_DELAY: Duration = Duration::from_secs(1);
 
