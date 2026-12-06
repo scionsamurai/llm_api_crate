@@ -47,6 +47,17 @@ fn retry_policy(config: Option<&LlmConfig>) -> LlmRetryPolicy {
     }
 }
 
+/// Normalize message roles for OpenAI-compatible APIs (e.g., mapping Gemini's "model" role to "assistant").
+fn normalize_messages(messages: &[Message]) -> Vec<Message> {
+    messages.iter().map(|m| {
+        let mut msg = m.clone();
+        if msg.role == "model" {
+            msg.role = "assistant".to_string();
+        }
+        msg
+    }).collect()
+}
+
 async fn post_json<B: serde::Serialize>(client: &Client, url: &str, body: &B, what: &str) -> Result<String, LlmError> {
     let res = client.post(url).json(body).send().await
         .map_err(|e| LlmError::from_reqwest(&format!("{what} request"), &e))?;
@@ -141,7 +152,7 @@ pub async fn call_llama_openai_compat(
     let url = format!("{}/v1/chat/completions", base_url);
     let model_name = model.unwrap_or("gemma-4-26b").to_string();
 
-    let mut processed_messages = messages;
+    let mut processed_messages = normalize_messages(&messages);
 
     // --- Inject <|think|> trigger for Gemma 4 ---
     if let Some(cfg) = config {
@@ -164,7 +175,6 @@ pub async fn call_llama_openai_compat(
             }
         }
     }
-    // eprintln!("Processed Messages for Llama Server:\n{:#?}", processed_messages);
 
     let mut request_body = ChatCompletion {
         model: model_name, 
@@ -217,7 +227,7 @@ pub async fn call_llama_stream(
     let url = format!("{}/v1/chat/completions", base_url);
     let model_name = model.unwrap_or("gemma-4-26b").to_string();
 
-    let mut processed_messages = messages;
+    let mut processed_messages = normalize_messages(&messages);
 
     // Inject <|think|> trigger for Gemma 4 if budget is set
     if let Some(cfg) = config {

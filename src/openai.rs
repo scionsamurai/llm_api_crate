@@ -35,6 +35,17 @@ pub struct StreamDelta {
     pub reasoning_content: Option<String>,
 }
 
+/// Normalize message roles for OpenAI-compatible APIs (mapping "model" to "assistant").
+fn normalize_messages(messages: &[Message]) -> Vec<Message> {
+    messages.iter().map(|m| {
+        let mut msg = m.clone();
+        if msg.role == "model" {
+            msg.role = "assistant".to_string();
+        }
+        msg
+    }).collect()
+}
+
 pub async fn call_gpt_stream(
     messages: Vec<Message>,
     model: Option<&str>,
@@ -58,7 +69,7 @@ pub async fn call_gpt_stream(
 
     let mut chat_completion = ChatCompletion {
         model: model_name,
-        messages,
+        messages: normalize_messages(&messages),
         temperature: None,
         stream: Some(true), // MUST be true for streaming
         max_tokens: None,
@@ -182,7 +193,7 @@ pub async fn call_gpt(
 
     let mut chat_completion = ChatCompletion {
         model: model_name,
-        messages,
+        messages: normalize_messages(&messages),
         temperature: None,
         stream: None,
         max_tokens: None,
